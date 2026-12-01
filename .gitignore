@@ -1,0 +1,16 @@
+# build outputs
+build/
+tools/bringup/*.elf
+tools/bringup/*.hex
+tools/bringup/*.map
+
+# logs and captures
+*.log
+
+# datasets, downloads, collected samples, model work files
+data/
+
+# python
+tools/model/.venv/
+__pycache__/
+*.pyc

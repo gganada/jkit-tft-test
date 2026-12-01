@@ -1,0 +1,4 @@
+/* suites.h - X-macro list of test suites; add one line per tests/test_*.c */
+#define TEST_SUITES(X) \
+    X(tone)            \
+    X(debounce)
