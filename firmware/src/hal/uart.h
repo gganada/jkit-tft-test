@@ -8,7 +8,7 @@
 #define UART_H
 
 #include <stdint.h>
-#include <avr/pgmspace.h>
+#include "compat.h"
 
 void uart_init(void);
 

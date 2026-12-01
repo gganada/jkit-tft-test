@@ -3,7 +3,10 @@
 #   make                 build build/firmware.hex
 #   make flash           upload (UART select switch UP = PIC); PORT=COM8 by default
 #   make fuses           read fuses only
-#   make test            build and run the host unit tests of firmware/src/core
+#   make test            host unit tests of firmware/src/core + generated-file checks
+#   make venv            create .venv with the Python tools' packages (tools/requirements.txt)
+#   make fonts           regenerate firmware/src/core/font_data.c from the UI strings
+#   make sim             render the app screens on the PC to build/sim/*.png
 #   make clean
 #
 # firmware/src/core  hardware independent, also compiled for the PC tests
@@ -33,10 +36,19 @@ HOST_HDR    := $(wildcard $(SRC_DIR)/core/*.h) $(wildcard tests/*.h)
 HOST_BIN    := $(BUILD)/test/run_tests.exe
 HOST_CFLAGS := -std=gnu11 -O1 -g -Wall -Wextra -Werror -DHOST_TEST $(INC) -Itests
 
+# PC simulator of the screens: core + app (without the AVR-only parts) + tests/sim
+SIM_APP     := $(filter-out $(SRC_DIR)/app/main.c $(SRC_DIR)/app/sounds.c,$(wildcard $(SRC_DIR)/app/*.c))
+SIM_SRC     := $(wildcard $(SRC_DIR)/core/*.c) $(SIM_APP) $(wildcard tests/sim/*.c)
+SIM_HDR     := $(wildcard $(SRC_DIR)/*/*.h) $(wildcard tests/sim/*.h)
+SIM_BIN     := $(BUILD)/sim/ui_sim.exe
+
 # file operations through Python so the same Makefile works from bash, cmd and PowerShell
 PY    := python
 MKDIR := $(PY) -c "import os,sys;[os.makedirs(d,exist_ok=True) for d in sys.argv[1:]]"
 RMDIR := $(PY) -c "import shutil,sys;[shutil.rmtree(d,ignore_errors=True) for d in sys.argv[1:]]"
+
+# Python tools run in the project virtualenv
+VENV_PY := .venv/Scripts/python.exe
 
 all: $(BUILD)/firmware.hex size
 
@@ -59,8 +71,26 @@ flash: $(BUILD)/firmware.hex
 fuses:
 	$(AVRDUDE) -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h
 
-test: $(HOST_BIN)
+test: $(HOST_BIN) fonts-check
 	./$(HOST_BIN)
+
+sim: $(SIM_BIN)
+	./$(SIM_BIN) $(BUILD)/sim
+	$(VENV_PY) tools/scripts/ppm_to_png.py $(BUILD)/sim
+
+$(SIM_BIN): $(SIM_SRC) $(SIM_HDR)
+	@$(MKDIR) $(dir $@)
+	gcc $(HOST_CFLAGS) -Itests/sim -o $@ $(SIM_SRC) -lm
+
+venv:
+	$(PY) -m venv .venv
+	$(VENV_PY) -m pip install -r tools/requirements.txt
+
+fonts:
+	$(VENV_PY) tools/fontgen/gen_font.py --preview
+
+fonts-check:
+	$(VENV_PY) tools/fontgen/gen_font.py --check
 
 $(HOST_BIN): $(HOST_SRC) $(HOST_HDR)
 	@$(MKDIR) $(dir $@)
@@ -71,4 +101,4 @@ clean:
 
 -include $(FW_OBJ:.o=.d)
 
-.PHONY: all size flash fuses test clean
+.PHONY: all size flash fuses test sim venv fonts fonts-check clean

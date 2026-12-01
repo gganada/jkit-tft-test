@@ -14,3 +14,4 @@ data/
 tools/model/.venv/
 __pycache__/
 *.pyc
+.venv/
