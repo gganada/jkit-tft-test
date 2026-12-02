@@ -2,7 +2,7 @@
  * recog.h - one handwritten character -> class, with context and confidence
  *
  *   strokes -> preprocess (28x28) -> int8 MLP -> softmax over the classes the
- *   context allows -> accepted if the confidence reaches MODEL_MIN_PROB,
+ *   context allows -> accepted if the confidence reaches MODEL_MIN_PERMILLE,
  *   otherwise "unsure" (shown as '?', the user writes the character again).
  *
  * Context (proposal: 문맥 기반 인식 보정): the problem-mode answer only accepts

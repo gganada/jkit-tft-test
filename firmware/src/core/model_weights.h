@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include "compat.h"
 
-#define MODEL_ID          "cb120163"
+#define MODEL_ID          "9162b83c"
 #define MODEL_INPUTS      784
 #define MODEL_HIDDEN      32
 #define MODEL_CLASSES     15
@@ -23,12 +23,16 @@
 #define MODEL_H_MAX       (127)
 
 /* layer 2 output (logits) */
-#define MODEL_OUT_ZP      (94)
-#define MODEL_OUT_SCALE   1.935191154e+00f
+#define MODEL_OUT_ZP      (106)
+#define MODEL_OUT_SCALE   1.613511443e+00f
 
-/* below this softmax confidence the character is asked again ('?');
+/* softmax confidence (permille) below which the character is asked again ('?');
    chosen on the validation set (see tools/model/MODEL_REPORT.md) */
-#define MODEL_MIN_PROB    0.84f
+#define MODEL_MIN_PERMILLE 805
+
+/* exp(-d * MODEL_OUT_SCALE) in Q15 for d = 0..MODEL_EXP_LEN-1 (0 beyond) */
+#define MODEL_EXP_LEN     7
+extern const uint16_t model_exp_q15[MODEL_EXP_LEN];
 
 extern const int8_t  model_w1[MODEL_INPUTS * MODEL_HIDDEN];   /* [input][hidden] */
 extern const int32_t model_b1[MODEL_HIDDEN];

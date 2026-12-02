@@ -8,6 +8,8 @@
 #   make fonts           regenerate firmware/src/core/font_data.c from the UI strings
 #   make sim             render the app screens on the PC to build/sim/*.png
 #   make model           train + quantize the recognizer, regenerate core/model_weights.c
+#   make eval            firmware kernel vs TFLite on the full test sets (FIRMWARE_EVAL.md)
+#   make bench           recognition time on the ATmega128 via a cycle-counting emulator
 #   make clean
 #
 # firmware/src/core  hardware independent, also compiled for the PC tests
@@ -23,7 +25,8 @@ BAUD       ?= 115200
 BUILD   := build
 SRC_DIR := firmware/src
 FW_SRC  := $(wildcard $(SRC_DIR)/core/*.c $(SRC_DIR)/hal/*.c $(SRC_DIR)/app/*.c)
-FW_OBJ  := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/fw/%.o,$(FW_SRC))
+FW_ASM  := $(wildcard $(SRC_DIR)/hal/*.S)
+FW_OBJ  := $(patsubst $(SRC_DIR)/%.c,$(BUILD)/fw/%.o,$(FW_SRC)) $(patsubst $(SRC_DIR)/%.S,$(BUILD)/fw/%.o,$(FW_ASM))
 INC     := -I$(SRC_DIR) -I$(SRC_DIR)/core -I$(SRC_DIR)/hal -I$(SRC_DIR)/app
 
 AVR_CFLAGS  := -mmcu=$(MCU) -DF_CPU=$(F_CPU) -Os -std=gnu11 -g \
@@ -52,6 +55,15 @@ APP_BIN     := $(BUILD)/sim/app_tests.exe
 RENDER_BIN  := $(BUILD)/tools/render_strokes.exe
 RENDER_SRC  := tools/model/render_strokes.c $(SRC_DIR)/core/stroke.c $(SRC_DIR)/core/preprocess.c
 
+EVAL_BIN    := $(BUILD)/tools/eval_firmware.exe
+RECOG_SRC   := $(SRC_DIR)/core/mlp.c $(SRC_DIR)/core/recog.c $(SRC_DIR)/core/preprocess.c \
+               $(SRC_DIR)/core/stroke.c $(SRC_DIR)/core/model_weights.c $(SRC_DIR)/core/model_selftest.c
+EVAL_SRC    := tools/model/eval_firmware.c $(RECOG_SRC)
+
+# timing benchmark: firmware sources for the ATmega128, run on tools/bench/avrsim.py
+BENCH_SRC   := tools/bench/bench.c $(RECOG_SRC) $(FW_ASM)
+BENCH_ELF   := $(BUILD)/bench/bench.elf
+
 # file operations through Python so the same Makefile works from bash, cmd and PowerShell
 PY    := python
 MKDIR := $(PY) -c "import os,sys;[os.makedirs(d,exist_ok=True) for d in sys.argv[1:]]"
@@ -65,6 +77,10 @@ all: $(BUILD)/firmware.hex size
 $(BUILD)/fw/%.o: $(SRC_DIR)/%.c
 	@$(MKDIR) $(dir $@)
 	avr-gcc $(AVR_CFLAGS) -c -o $@ $<
+
+$(BUILD)/fw/%.o: $(SRC_DIR)/%.S
+	@$(MKDIR) $(dir $@)
+	avr-gcc -mmcu=$(MCU) -c -o $@ $<
 
 $(BUILD)/firmware.elf: $(FW_OBJ)
 	avr-gcc $(AVR_LDFLAGS) -o $@ $^ $(AVR_LIBS)
@@ -108,6 +124,22 @@ $(RENDER_BIN): $(RENDER_SRC) $(wildcard $(SRC_DIR)/core/*.h)
 model: $(RENDER_BIN)
 	$(VENV_PY) tools/model/train.py
 
+$(EVAL_BIN): $(EVAL_SRC) $(wildcard $(SRC_DIR)/core/*.h)
+	@$(MKDIR) $(dir $@)
+	gcc $(HOST_CFLAGS) -O2 -o $@ $(EVAL_SRC) -lm
+
+eval: $(EVAL_BIN) $(RENDER_BIN)
+	$(VENV_PY) tools/model/eval_firmware.py
+
+$(BENCH_ELF): $(BENCH_SRC) $(wildcard $(SRC_DIR)/core/*.h)
+	@$(MKDIR) $(dir $@)
+	avr-gcc -mmcu=$(MCU) -DF_CPU=$(F_CPU) -DMLP_BENCH_MARK -Os -std=gnu11 -Wall -Wextra -Werror \
+	        -ffunction-sections -fdata-sections -Wl,--gc-sections $(INC) -o $@ $(BENCH_SRC) -lm
+
+bench: $(BENCH_ELF)
+	avr-objcopy -O binary -R .eeprom $(BENCH_ELF) $(BUILD)/bench/bench.bin
+	$(PY) tools/bench/bench.py $(BUILD)/bench/bench.bin
+
 venv:
 	$(PY) -m venv .venv
 	$(VENV_PY) -m pip install -r tools/requirements.txt
@@ -127,4 +159,4 @@ clean:
 
 -include $(FW_OBJ:.o=.d)
 
-.PHONY: all size flash fuses test sim tools model venv fonts fonts-check clean
+.PHONY: all size flash fuses test sim tools model eval bench venv fonts fonts-check clean

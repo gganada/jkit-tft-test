@@ -21,8 +21,9 @@
 void mlp_run(const uint8_t *pixels, int8_t logits[MODEL_CLASSES], int8_t *hidden);
 
 /* Softmax over the classes whose bit is set in mask. Returns the best class
- * (0xFF if the mask is empty) and stores its probability in *prob. */
-uint8_t mlp_classify(const int8_t logits[MODEL_CLASSES], uint16_t mask, float *prob);
+ * (0xFF if the mask is empty) and stores its probability in *permille (0..1000),
+ * computed with integers from a Q15 exp table generated with the model. */
+uint8_t mlp_classify(const int8_t logits[MODEL_CLASSES], uint16_t mask, uint16_t *permille);
 
 /* Runs the reference vectors built into the firmware (core/model_selftest.c) and
  * returns how many give different logits than the TFLite reference (0 = pass).

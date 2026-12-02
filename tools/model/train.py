@@ -315,35 +315,51 @@ DIGIT_MASK = np.array([c < 10 for c in range(NUM_CLASSES)])
 ALL_MASK = np.ones(NUM_CLASSES, bool)
 
 
-def masked_prob(logits, scale, mask):
-    """Same as mlp_classify() in the firmware: softmax over the allowed classes."""
-    l = np.where(mask[None, :], logits.astype(np.float64), -1e9)
-    best = l.max(axis=1, keepdims=True)
-    e = np.exp((l - best) * scale) * mask[None, :]
-    return np.argmax(l, axis=1), 1.0 / e.sum(axis=1)
+def exp_table(scale):
+    """Q15 table of exp(-d * scale) for d = 0, 1, ... until it rounds to 0 (at most
+    255 entries, so the uint8 difference test in the firmware is meaningful). mlp_classify()
+    sums these instead of calling exp()."""
+    t = []
+    for d in range(255):
+        v = int(np.floor(32768.0 * np.exp(-d * scale) + 0.5))
+        if v == 0:
+            break
+        t.append(v)
+    return np.array(t, np.int64)
 
 
-def choose_threshold(tfl, scale, x_val, y_val):
-    """Confidence below which the kit asks for the character again ('?'): the 3rd
-    percentile of the confidence of correct answers on the validation set, i.e. 97 %
-    of correct answers pass. Digits use the problem-mode mask (0-9), operators the
-    full mask."""
+def masked_permille(logits, table, mask):
+    """Exactly mlp_classify() of the firmware: the best allowed class (first one on
+    ties) and its softmax confidence in permille, from the Q15 table, in integers."""
+    l = np.where(mask[None, :], logits.astype(np.int64), -(1 << 20))
+    best = np.argmax(l, axis=1)
+    d = l.max(axis=1, keepdims=True) - l
+    use = mask[None, :] & (d < len(table))
+    s = np.where(use, table[np.minimum(d, len(table) - 1)], 0).sum(axis=1)
+    return best, (32768 * 1000 + s // 2) // s
+
+
+def choose_threshold(tfl, table, x_val, y_val):
+    """Confidence (permille) below which the kit asks for the character again ('?'):
+    the 3rd percentile of the confidence of correct answers on the validation set,
+    i.e. 97 % of correct answers pass. Digits use the problem-mode mask (0-9),
+    operators the full mask. Computed like the firmware (masked_permille)."""
     pixels = np.round(x_val * 255).astype(np.uint8)
     logits = run_int8(tfl, pixels)
-    pred_d, prob_d = masked_prob(logits, scale, DIGIT_MASK)
-    pred_a, prob_a = masked_prob(logits, scale, ALL_MASK)
+    pred_d, pm_d = masked_permille(logits, table, DIGIT_MASK)
+    pred_a, pm_a = masked_permille(logits, table, ALL_MASK)
     digit = y_val < 10
     pred = np.where(digit, pred_d, pred_a)
-    prob = np.where(digit, prob_d, prob_a)
+    pm = np.where(digit, pm_d, pm_a)
     ok = pred == y_val
-    t = float(np.floor(np.percentile(prob[ok], 3) * 100) / 100)
+    t = int(np.floor(np.percentile(pm[ok], 3)))
     stats = {'threshold': t, 'n': len(y_val), 'errors': int((~ok).sum()),
-             'correct_rejected': float((prob[ok] < t).mean()),
-             'errors_rejected': float((prob[~ok] < t).mean()) if (~ok).any() else 0.0}
+             'correct_rejected': float((pm[ok] < t).mean()),
+             'errors_rejected': float((pm[~ok] < t).mean()) if (~ok).any() else 0.0}
     return t, stats
 
 
-def export_c(layers, model_id, min_prob):
+def export_c(layers, model_id, min_permille, table):
     l1, l2 = layers
     if abs(l1['in_s'] - 1 / 255) > 1e-7 or l1['in_zp'] != -128:
         raise SystemExit(f'input quantization is not pixel - 128 (scale {l1["in_s"]}, zp {l1["in_zp"]})')
@@ -377,9 +393,13 @@ def export_c(layers, model_id, min_prob):
 #define MODEL_OUT_ZP      ({l2['out_zp']})
 #define MODEL_OUT_SCALE   {l2['out_s']:.9e}f
 
-/* below this softmax confidence the character is asked again ('?');
+/* softmax confidence (permille) below which the character is asked again ('?');
    chosen on the validation set (see tools/model/MODEL_REPORT.md) */
-#define MODEL_MIN_PROB    {min_prob:.2f}f
+#define MODEL_MIN_PERMILLE {min_permille}
+
+/* exp(-d * MODEL_OUT_SCALE) in Q15 for d = 0..MODEL_EXP_LEN-1 (0 beyond) */
+#define MODEL_EXP_LEN     {len(table)}
+extern const uint16_t model_exp_q15[MODEL_EXP_LEN];
 
 extern const int8_t  model_w1[MODEL_INPUTS * MODEL_HIDDEN];   /* [input][hidden] */
 extern const int32_t model_b1[MODEL_HIDDEN];
@@ -398,7 +418,8 @@ extern const int8_t  model_s2[MODEL_CLASSES];
              c_array('int8_t', 'model_w1', w1t, 32), c_array('int32_t', 'model_b1', l1['b'], 8),
              c_array('int32_t', 'model_m1', l1['mult'], 6), c_array('int8_t', 'model_s1', l1['shift'], 16),
              c_array('int8_t', 'model_w2', l2['w'].reshape(-1), 32), c_array('int32_t', 'model_b2', l2['b'], 8),
-             c_array('int32_t', 'model_m2', l2['mult'], 6), c_array('int8_t', 'model_s2', l2['shift'], 16), '']
+             c_array('int32_t', 'model_m2', l2['mult'], 6), c_array('int8_t', 'model_s2', l2['shift'], 16),
+             c_array('uint16_t', 'model_exp_q15', table, 12), '']
     OUT_H.write_text(h, encoding='utf-8', newline='\n')
     OUT_C.write_text('\n'.join(parts), encoding='utf-8', newline='\n')
 
@@ -508,10 +529,11 @@ def main():
     model_id = hashlib.sha256(tfl).hexdigest()[:8]
 
     layers = extract(tfl)
-    min_prob, thr = choose_threshold(tfl, layers[1]['out_s'], x_val, y_val)
-    log(f'confidence threshold {min_prob:.2f}: rejects {thr["correct_rejected"]:.1%} of correct answers '
+    table = exp_table(layers[1]['out_s'])
+    min_permille, thr = choose_threshold(tfl, table, x_val, y_val)
+    log(f'confidence threshold {min_permille} permille: rejects {thr["correct_rejected"]:.1%} of correct answers '
         f'and {thr["errors_rejected"]:.1%} of the {thr["errors"]} errors (validation set)')
-    export_c(layers, model_id, min_prob)
+    export_c(layers, model_id, min_permille, table)
 
     results = {}
     for name, (xs, ys) in tests.items():
@@ -588,7 +610,7 @@ def write_report(info, results, layers, hist, model_id, thr, secs):
     lines += ['', f'Problem mode only accepts digits (outputs 0-9): MNIST int8 accuracy with that mask '
                   f'{mn["int8_masked"]:.2%}.', '',
               '## Re-entry threshold', '',
-              f'`MODEL_MIN_PROB = {thr["threshold"]:.2f}`: a character whose confidence is lower is shown as '
+              f'`MODEL_MIN_PERMILLE = {thr["threshold"]}` (confidence {thr["threshold"] / 10:.1f} %): a character whose confidence is lower is shown as '
               f'\'?\' and has to be written again. On the {thr["n"]} validation images this rejects '
               f'{thr["correct_rejected"]:.1%} of the correct answers and {thr["errors_rejected"]:.1%} '
               f'of the {thr["errors"]} wrong ones.', '',

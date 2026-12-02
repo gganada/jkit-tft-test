@@ -18,8 +18,8 @@ char recog_ascii(uint8_t cls) { return cls < MODEL_CLASSES ? (char)pgm_read_byte
 
 recog_status_t recog_decide(const int8_t logits[MODEL_CLASSES], uint16_t mask, recog_result_t *r)
 {
-    float p;
-    uint8_t best = mlp_classify(logits, (uint16_t)(mask & MASK_ALL), &p);
+    uint16_t permille;
+    uint8_t best = mlp_classify(logits, (uint16_t)(mask & MASK_ALL), &permille);
     if (best == 0xFF) {
         r->status = RECOG_NONE;
         r->cls = 0xFF;
@@ -27,8 +27,8 @@ recog_status_t recog_decide(const int8_t logits[MODEL_CLASSES], uint16_t mask, r
         return r->status;
     }
     r->cls = best;
-    r->prob_pct = (uint8_t)(p * 100.0f + 0.5f);
-    r->status = (p >= MODEL_MIN_PROB) ? RECOG_OK : RECOG_UNSURE;
+    r->prob_pct = (uint8_t)((permille + 5) / 10);
+    r->status = (permille >= MODEL_MIN_PERMILLE) ? RECOG_OK : RECOG_UNSURE;
     return r->status;
 }
 
