@@ -9,4 +9,5 @@
     X(stroke)          \
     X(canvas)          \
     X(preprocess)      \
-    X(mlp)
+    X(mlp)             \
+    X(recog)

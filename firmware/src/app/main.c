@@ -20,6 +20,7 @@
 #include "canvas.h"
 #include "preprocess.h"
 #include "mlp.h"
+#include "recog.h"
 
 /* LCD did not come up: blink a code on the LEDs forever and keep reporting */
 static void fatal_lcd(lcd_status_t st)
@@ -34,11 +35,20 @@ static void fatal_lcd(lcd_status_t st)
     }
 }
 
-static const char class_text[MODEL_CLASSES][4] = {
-    "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", "+", "\xE2\x88\x92", "\xC3\x97", "\xC3\xB7", "="
-};
-
 static uint8_t work[PP_WORK_BYTES];
+
+static void show_result(const uint8_t *img, const recog_result_t *r)
+{
+    gfx_gray_image(LCD_W - 2 * PP_SIZE - 4, 40, img, PP_SIZE, PP_SIZE, 2);
+    rect_t box = { 10, 214, 150, 22 };
+    lcd_fill_rect(box.x, box.y, box.w, box.h, C_BG);
+    uint8_t ok = r->status == RECOG_OK;
+    int16_t x = gfx_text_P(box.x, box.y + 2, &font_16b, ok ? recog_text_P(r->cls) : PSTR("?"),
+                           ok ? C_TEXT : C_BAD, C_BG);
+    char pct[8];
+    snprintf(pct, sizeof(pct), " %u%%", r->prob_pct);
+    gfx_text(x, box.y + 2, &font_16b, pct, C_MUTED, C_BG);
+}
 
 int main(void)
 {
@@ -93,17 +103,12 @@ int main(void)
             const uint8_t *img = preprocess(&cv.strokes, work);
             uint32_t b = perf_ticks();
             if (img) {
-                int8_t logits[MODEL_CLASSES];
-                mlp_run(img, logits, 0);
+                recog_result_t r;
+                recog_image(img, MASK_ALL, &r);
                 uint32_t c = perf_ticks();
-                float p;
-                uint8_t k = mlp_classify(logits, 0x7FFF, &p);
-                gfx_gray_image(LCD_W - 2 * PP_SIZE - 4, 40, img, PP_SIZE, PP_SIZE, 2);
-                char line[32];
-                snprintf(line, sizeof(line), "%s %u%%", p >= MODEL_MIN_PROB ? class_text[k] : "?",
-                         (unsigned)(p * 100 + 0.5f));
-                gfx_text_box((rect_t){ 10, 214, 150, 22 }, &font_16b, line, ALIGN_LEFT, C_TEXT, C_BG);
-                LOG("class %u p=%u%% preprocess %lu us, mlp %lu us, %u points\n", k, (unsigned)(p * 100 + 0.5f),
+                show_result(img, &r);
+                LOG("class %u (%u%%, %s) preprocess %lu us, mlp %lu us, %u points\n", r.cls, r.prob_pct,
+                    r.status == RECOG_OK ? "ok" : "unsure",
                     (unsigned long)((b - a) * PERF_US_PER_TICK), (unsigned long)((c - b) * PERF_US_PER_TICK),
                     stroke_point_count(&cv.strokes));
             }
