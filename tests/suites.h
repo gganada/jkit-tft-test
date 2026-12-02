@@ -2,4 +2,7 @@
 #define TEST_SUITES(X) \
     X(tone)            \
     X(debounce)        \
-    X(font)
+    X(font)            \
+    X(crc_store)       \
+    X(touch_cal)       \
+    X(touch_track)

@@ -7,11 +7,17 @@
 #include "sim.h"
 #include "theme.h"
 #include "ui_preview.h"
+#include "calib.h"
+
+static void calib_first(void) { calib_draw(0); }
+static void calib_check(void) { calib_draw(CALIB_STEPS - 1); }
 
 typedef struct { const char *name; void (*draw)(void); } scene_t;
 
 static const scene_t scenes[] = {
     { "layout_preview", ui_layout_preview },
+    { "calib_1", calib_first },
+    { "calib_4", calib_check },
 };
 
 int main(int argc, char **argv)
