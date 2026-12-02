@@ -62,7 +62,6 @@ SUITE(font)
 
     /* generated tables are consistent */
     check_font_tables(&font_12);
-    check_font_tables(&font_16);
     check_font_tables(&font_16b);
     check_font_tables(&font_32b);
 
@@ -76,14 +75,13 @@ SUITE(font)
     /* text fonts cover ASCII */
     for (uint16_t c = 0x20; c < 0x7F; c++) {
         CHECK(has(&font_12, c));
-        CHECK(has(&font_16, c));
         CHECK(has(&font_16b, c));
     }
 
     /* missing glyph falls back to '?' */
     glyph_t g, q;
-    CHECK_EQ(font_glyph(&font_16, 0x4E00, &g), 0);
-    font_glyph(&font_16, '?', &q);
+    CHECK_EQ(font_glyph(&font_16b, 0x4E00, &g), 0);
+    font_glyph(&font_16b, '?', &q);
     CHECK_EQ(g.cp, q.cp);
 
     /* width is the sum of advances */
@@ -92,7 +90,7 @@ SUITE(font)
     font_glyph(&font_32b, 0x00D7, &gx);
     CHECK_EQ(font_text_width(&font_32b, "7\xC3\x97" "7"), 2 * g7.adv + gx.adv);
     CHECK_EQ(font_text_width_P(&font_32b, "77"), 2 * g7.adv);
-    CHECK_EQ(font_text_width(&font_16, ""), 0);
+    CHECK_EQ(font_text_width(&font_16b, ""), 0);
 
     /* minus is derived from the bar of '+': same width, one short bar */
     glyph_t plus, minus;

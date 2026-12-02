@@ -66,3 +66,7 @@ void uart_putc(uint8_t c) { (void)c; }
 void uart_write(const uint8_t *p, uint16_t n) { (void)p; (void)n; }
 void uart_puts(const char *s) { (void)s; }
 void uart_puts_P(const char *s) { (void)s; }
+
+/* Timer1 time base: 4 us per tick, follows the simulated clock */
+#include "perf.h"
+uint32_t perf_ticks(void) { return sim_now * 250; }

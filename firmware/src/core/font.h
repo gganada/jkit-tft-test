@@ -29,7 +29,6 @@ typedef struct {
 } font_t;
 
 extern const font_t font_12;    /* regular 12 px: footer hints */
-extern const font_t font_16;    /* regular 16 px: labels */
 extern const font_t font_16b;   /* bold 16 px: buttons, titles */
 extern const font_t font_32b;   /* bold 32 px: problem and answer digits/operators */
 

@@ -38,7 +38,6 @@ BIG = '0123456789+−×÷=?/: -.'           # problem/answer/calculator line
 # (C name, weight, pixel size, character set; None = text set)
 FONTS = [
     ('font_12', 'Regular', 12, None),
-    ('font_16', 'Regular', 16, None),
     ('font_16b', 'Bold', 16, None),
     ('font_32b', 'Bold', 32, BIG),
 ]

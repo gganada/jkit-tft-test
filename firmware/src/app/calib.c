@@ -44,7 +44,7 @@ static void crosshair(int16_t x, int16_t y, uint16_t c)
 
 static void message_P(const char *s, uint16_t color)
 {
-    gfx_text_box_P((rect_t){ 40, 112, 240, 22 }, &font_16, s, ALIGN_CENTER, color, C_BG);
+    gfx_text_box_P((rect_t){ 40, 112, 240, 22 }, &font_16b, s, ALIGN_CENTER, color, C_BG);
 }
 
 void calib_draw(uint8_t step)

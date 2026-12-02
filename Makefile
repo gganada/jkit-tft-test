@@ -39,9 +39,14 @@ HOST_CFLAGS := -std=gnu11 -O1 -g -Wall -Wextra -Werror -DHOST_TEST $(INC) -Itest
 
 # PC simulator of the screens: core + app (without the AVR-only parts) + tests/sim
 SIM_APP     := $(filter-out $(SRC_DIR)/app/main.c $(SRC_DIR)/app/sounds.c,$(wildcard $(SRC_DIR)/app/*.c))
-SIM_SRC     := $(wildcard $(SRC_DIR)/core/*.c) $(SIM_APP) $(wildcard tests/sim/*.c)
-SIM_HDR     := $(wildcard $(SRC_DIR)/*/*.h) $(wildcard tests/sim/*.h)
+SIM_COMMON  := $(wildcard $(SRC_DIR)/core/*.c) $(SIM_APP) $(filter-out tests/sim/ui_sim.c,$(wildcard tests/sim/*.c))
+SIM_SRC     := $(SIM_COMMON) tests/sim/ui_sim.c
+SIM_HDR     := $(wildcard $(SRC_DIR)/*/*.h) $(wildcard tests/sim/*.h) $(wildcard tests/app/*.h)
 SIM_BIN     := $(BUILD)/sim/ui_sim.exe
+
+# app tests: the screens run on the simulated HAL, driven with synthetic input
+APP_SRC     := $(SIM_COMMON) $(wildcard tests/app/*.c)
+APP_BIN     := $(BUILD)/sim/app_tests.exe
 
 # PC build of the firmware's stroke preprocessing, used to render synthetic training data
 RENDER_BIN  := $(BUILD)/tools/render_strokes.exe
@@ -77,8 +82,9 @@ flash: $(BUILD)/firmware.hex
 fuses:
 	$(AVRDUDE) -U lfuse:r:-:h -U hfuse:r:-:h -U efuse:r:-:h
 
-test: $(HOST_BIN) fonts-check
+test: $(HOST_BIN) $(APP_BIN) fonts-check
 	./$(HOST_BIN)
+	./$(APP_BIN)
 
 sim: $(SIM_BIN)
 	./$(SIM_BIN) $(BUILD)/sim
@@ -87,6 +93,10 @@ sim: $(SIM_BIN)
 $(SIM_BIN): $(SIM_SRC) $(SIM_HDR)
 	@$(MKDIR) $(dir $@)
 	gcc $(HOST_CFLAGS) -Itests/sim -o $@ $(SIM_SRC) -lm
+
+$(APP_BIN): $(APP_SRC) $(SIM_HDR)
+	@$(MKDIR) $(dir $@)
+	gcc $(HOST_CFLAGS) -Itests/sim -Itests/app -o $@ $(APP_SRC) -lm
 
 tools: $(RENDER_BIN)
 
