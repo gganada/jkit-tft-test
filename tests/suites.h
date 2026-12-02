@@ -8,4 +8,5 @@
     X(touch_track)     \
     X(stroke)          \
     X(canvas)          \
-    X(preprocess)
+    X(preprocess)      \
+    X(mlp)
