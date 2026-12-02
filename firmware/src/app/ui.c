@@ -81,10 +81,24 @@ void ui_title_P(const char *title)
     gfx_text_box_P(TOP_LABEL, &font_16b, title, ALIGN_LEFT, C_TEXT, C_BG);
 }
 
-void ui_footer_P(const char *left, const char *right)
+void ui_footer(const char *left, uint16_t left_color, const char *right_P)
 {
-    if (left)  gfx_text_box_P(FOOTER_LEFT, &font_12, left, ALIGN_LEFT, C_MUTED, C_BG);
-    if (right) gfx_text_box_P(FOOTER_RIGHT, &font_12, right, ALIGN_RIGHT, C_MUTED, C_BG);
+    rect_t f = FOOTER_LINE;
+    int16_t y = (int16_t)(f.y + (f.h - (int16_t)font_12.height) / 2);
+    int16_t lw = left ? (int16_t)font_text_width(&font_12, left) : 0;
+    int16_t rw = right_P ? (int16_t)font_text_width_P(&font_12, right_P) : 0;
+    lcd_fill_rect(f.x, f.y, f.w, f.h, C_BG);
+    if (right_P && lw + rw + 12 <= f.w)
+        gfx_text_P((int16_t)(f.x + f.w - rw), y, &font_12, right_P, C_MUTED, C_BG);
+    if (left) gfx_text(f.x, y, &font_12, left, left_color, C_BG);
+}
+
+void ui_footer_P(const char *left_P, uint16_t left_color, const char *right_P)
+{
+    char buf[80];
+    buf[0] = 0;
+    if (left_P) strcpy_P(buf, left_P);
+    ui_footer(left_P ? buf : 0, left_color, right_P);
 }
 
 /* ---------------- input routing ---------------- */

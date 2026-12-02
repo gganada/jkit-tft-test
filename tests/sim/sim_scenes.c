@@ -5,6 +5,7 @@
 #include "io.h"
 #include "records.h"
 #include "quiz_screen.h"
+#include "sim_strokes.h"
 
 extern uint32_t sim_now;
 
@@ -84,6 +85,14 @@ static void level_with_records(void)
     ui_goto(SCR_LEVEL);
 }
 
+/* 11 + 1 × 10 = 21 written on the calculator */
+static void calc(void)
+{
+    ui_init(SCR_CALC);
+    const char *s = "11+1*10=";
+    while (*s) sim_write_char(*s++);
+}
+
 const sim_scene_t sim_scenes[] = {
     { "calib", calib_first },
     { "home", home },
@@ -92,5 +101,6 @@ const sim_scene_t sim_scenes[] = {
     { "quiz", quiz },
     { "result", result },
     { "level_records", level_with_records },
+    { "calc", calc },
 };
 const size_t sim_scene_count = sizeof(sim_scenes) / sizeof(sim_scenes[0]);

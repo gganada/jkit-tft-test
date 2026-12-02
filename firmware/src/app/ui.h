@@ -66,7 +66,12 @@ void ui_tick(uint32_t now);
 void ui_draw_buttons(void);
 void ui_draw_button(const button_t *b, uint8_t pressed);
 void ui_title_P(const char *title);             /* top bar title, left */
-void ui_footer_P(const char *left, const char *right);
+
+/* Bottom line: a message on the left (RAM string, may be 0) and a hint on the
+ * right (program memory, may be 0). If both do not fit, only the message is
+ * shown, so texts never overlap. */
+void ui_footer(const char *left, uint16_t left_color, const char *right_P);
+void ui_footer_P(const char *left_P, uint16_t left_color, const char *right_P);
 
 /* set by the screens' modules */
 extern const screen_t scr_home, scr_level, scr_quiz, scr_result, scr_calc,

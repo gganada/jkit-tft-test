@@ -11,4 +11,5 @@
     X(preprocess)      \
     X(mlp)             \
     X(recog)           \
-    X(quiz)
+    X(quiz)            \
+    X(calc)

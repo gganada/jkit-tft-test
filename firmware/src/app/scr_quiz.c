@@ -76,17 +76,19 @@ static void draw_answer(uint16_t border, uint16_t fill)
     gfx_text_box(in, &font_32b, ans.digits, ALIGN_CENTER, C_TEXT, fill);
 }
 
+static const char sw_hint[] PROGMEM = "SW1 지우기 · SW2 제출";
+
 static void footer_left(const char *msg_P, const char *tail, uint16_t color)
 {
     char buf[64];
     strcpy_P(buf, msg_P);
     if (tail) strcat(buf, tail);
-    gfx_text_box(FOOTER_LEFT, &font_12, buf, ALIGN_LEFT, color, C_BG);
+    ui_footer(buf, color, sw_hint);
 }
 
 static void footer_default(void)
 {
-    ui_footer_P(PSTR("방금 인식된 글자: -"), PSTR("SW1 지우기 · SW2 제출"));
+    ui_footer_P(PSTR("방금 인식된 글자: -"), C_MUTED, sw_hint);
 }
 
 static void show_problem(void)

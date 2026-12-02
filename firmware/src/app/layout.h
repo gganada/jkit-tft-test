@@ -28,7 +28,6 @@
 #define PAD_FRAME     ((rect_t){ 10, 94, 300, 116 })
 #define PAD_INNER     ((rect_t){ 11, 95, 298, 114 })
 
-#define FOOTER_LEFT   ((rect_t){ 10, 214, 150, 22 })
-#define FOOTER_RIGHT  ((rect_t){ 160, 214, 150, 22 })
+#define FOOTER_LINE   ((rect_t){ 10, 214, 300, 22 })
 
 #endif
