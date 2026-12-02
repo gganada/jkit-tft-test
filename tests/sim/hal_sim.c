@@ -70,3 +70,9 @@ void uart_puts_P(const char *s) { (void)s; }
 /* Timer1 time base: 4 us per tick, follows the simulated clock */
 #include "perf.h"
 uint32_t perf_ticks(void) { return sim_now * 250; }
+
+/* ADC: light sensor noise for the random seed */
+#include "adc.h"
+uint16_t sim_adc_value = 512;
+uint16_t adc_read(uint8_t channel) { (void)channel; return sim_adc_value; }
+void adc_init(void) {}

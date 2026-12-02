@@ -19,6 +19,8 @@
 #define pgm_read_ptr(p)    (*(void * const *)(p))
 #define memcpy_P           memcpy
 #define strlen_P           strlen
+#define strcpy_P           strcpy
+#define strcat_P           strcat
 #endif
 
 #define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))

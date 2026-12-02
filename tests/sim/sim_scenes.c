@@ -3,6 +3,8 @@
 #include "calib.h"
 #include "ui.h"
 #include "io.h"
+#include "records.h"
+#include "quiz_screen.h"
 
 extern uint32_t sim_now;
 
@@ -44,10 +46,51 @@ static void home(void)  { ui_init(SCR_HOME); }
 static void level(void) { ui_init(SCR_LEVEL); }
 static void tools(void) { ui_init(SCR_TOOLS); }
 
+void sim_eeprom_erase(void);
+
+/* problem screen after writing "5" for 7 x 8 (as in the proposal's figure) */
+static void quiz(void)
+{
+    sim_eeprom_erase();
+    records_load();
+    ui_init(SCR_HOME);
+    quiz_screen_start(1);
+    ui_goto(SCR_QUIZ);
+    static const int one[] = { 160, 100, 161, 150, 160, 200 };
+    sim_write(one, 3);
+    sim_wait(1100);
+    static const int six[] = { 175, 110, 150, 140, 145, 175, 160, 195, 180, 180, 175, 160, 150, 165 };
+    sim_write(six, 7);
+}
+
+static void result(void)
+{
+    static const int one[] = { 160, 100, 161, 150, 160, 200 };
+    sim_eeprom_erase();
+    records_load();
+    ui_init(SCR_HOME);
+    quiz_screen_start(1);
+    ui_goto(SCR_QUIZ);
+    for (int i = 0; i < 10; i++) {
+        sim_write(one, 3);
+        ui_switches(SW2);
+        sim_wait(2000);
+    }
+}
+
+static void level_with_records(void)
+{
+    result();
+    ui_goto(SCR_LEVEL);
+}
+
 const sim_scene_t sim_scenes[] = {
     { "calib", calib_first },
     { "home", home },
     { "level", level },
     { "tools", tools },
+    { "quiz", quiz },
+    { "result", result },
+    { "level_records", level_with_records },
 };
 const size_t sim_scene_count = sizeof(sim_scenes) / sizeof(sim_scenes[0]);

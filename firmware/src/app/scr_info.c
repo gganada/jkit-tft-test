@@ -25,4 +25,9 @@ static void on_button(uint8_t id)
     ui_goto(SCR_HOME);
 }
 
-const screen_t scr_info PROGMEM = { enter, on_button, 0, 0, 0, buttons, ARRAY_LEN(buttons) };
+const screen_t scr_info PROGMEM = {
+    .enter = enter,
+    .on_button = on_button,
+    .buttons = buttons,
+    .n_buttons = ARRAY_LEN(buttons),
+};

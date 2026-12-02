@@ -10,4 +10,5 @@
     X(canvas)          \
     X(preprocess)      \
     X(mlp)             \
-    X(recog)
+    X(recog)           \
+    X(quiz)

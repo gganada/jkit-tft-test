@@ -64,6 +64,7 @@ void ui_draw_button(const button_t *b, uint8_t is_pressed)
     rect_t in = { (int16_t)(b->x + 3), (int16_t)(b->y + 3), (int16_t)(b->w - 6), (int16_t)(b->h - 6) };
     if (b->style == BTN_CHOICE) { in.x += 8; in.w -= 8; }
     gfx_text_box_P(in, &font_16b, b->label, b->style == BTN_CHOICE ? ALIGN_LEFT : ALIGN_CENTER, text, fill);
+    if (cur.on_button_drawn) cur.on_button_drawn(b->id, fill);
 }
 
 void ui_draw_buttons(void)

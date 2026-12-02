@@ -19,6 +19,7 @@
 #include "mlp.h"
 #include "writepad.h"
 #include "app.h"
+#include "records.h"
 #include "ui.h"
 
 /* LCD did not come up: blink a code on the LEDs forever and keep reporting */
@@ -63,6 +64,7 @@ int main(void)
     app_status.selftest_us = perf_us_since(t0);
     LOG("model self-test: %u mismatches, %lu us\n", app_status.selftest_bad, (unsigned long)app_status.selftest_us);
 
+    records_load();
     sound_play(app_status.selftest_bad ? SND_ERROR : SND_START);
     ui_init(SCR_HOME);
 

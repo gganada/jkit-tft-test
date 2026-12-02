@@ -17,6 +17,7 @@ void     wp_clear(void);                        /* erase ink and strokes */
 uint8_t  wp_pen(const touch_evt_t *e);          /* draws ink; 1 if the event was used */
 uint8_t  wp_due(uint32_t now);                  /* 1 once: character finished (1 s pause) */
 uint8_t  wp_busy(void);                         /* a stroke is in progress */
+uint8_t  wp_has_ink(void);                      /* something written, not yet recognized */
 const stroke_buf_t *wp_strokes(void);
 uint8_t *wp_work(void);                         /* PP_WORK_BYTES scratch */
 

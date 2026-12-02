@@ -47,6 +47,7 @@ uint8_t wp_pen(const touch_evt_t *e)
 
 uint8_t wp_due(uint32_t now) { return canvas_due(&pad, now); }
 uint8_t wp_busy(void) { return pad.pen; }
+uint8_t wp_has_ink(void) { return !canvas_empty(&pad); }
 const stroke_buf_t *wp_strokes(void) { return &pad.strokes; }
 uint8_t *wp_work(void) { return work; }
 

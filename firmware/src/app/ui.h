@@ -46,9 +46,13 @@ typedef struct {
     void (*on_pen)(const touch_evt_t *e);       /* pen events outside buttons */
     void (*on_switch)(uint8_t presses);
     void (*on_tick)(uint32_t now);
+    /* called after a button was (re)drawn, e.g. to add extra text on it;
+       fill is the button's current background color */
+    void (*on_button_drawn)(uint8_t id, uint16_t fill);
     const button_t *buttons;                    /* program memory */
     uint8_t n_buttons;
 } screen_t;
+/* screens are defined with designated initializers; unused handlers stay 0 */
 
 void ui_init(screen_id_t first);
 void ui_goto(screen_id_t id);
