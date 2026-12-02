@@ -149,3 +149,15 @@ void gfx_text_box_P(rect_t r, const font_t *f, const char *s, align_t a, uint16_
 {
     text_box(r, f, s, 1, a, fg, bg);
 }
+
+void gfx_gray_image(int16_t x, int16_t y, const uint8_t *img, uint8_t w, uint8_t h, uint8_t scale)
+{
+    lcd_begin(x, y, (int16_t)(w * scale), (int16_t)(h * scale));
+    for (uint8_t r = 0; r < h; r++)
+        for (uint8_t k = 0; k < scale; k++)
+            for (uint8_t col = 0; col < w; col++) {
+                uint8_t v = (uint8_t)(255 - img[r * w + col]);
+                lcd_push(RGB565(v, v, v), scale);
+            }
+    lcd_end();
+}

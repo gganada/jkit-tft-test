@@ -33,4 +33,8 @@ void gfx_text_box_P(rect_t r, const font_t *f, const char *s, align_t a, uint16_
 
 uint16_t gfx_blend(uint16_t bg, uint16_t fg, uint8_t num, uint8_t den);
 
+/* Grayscale image (0 = background ... 255 = ink) drawn as dark ink on white,
+ * each pixel enlarged to scale x scale. */
+void gfx_gray_image(int16_t x, int16_t y, const uint8_t *img, uint8_t w, uint8_t h, uint8_t scale);
+
 #endif

@@ -5,4 +5,7 @@
     X(font)            \
     X(crc_store)       \
     X(touch_cal)       \
-    X(touch_track)
+    X(touch_track)     \
+    X(stroke)          \
+    X(canvas)          \
+    X(preprocess)

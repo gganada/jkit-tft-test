@@ -15,6 +15,8 @@
 #include "pen.h"
 #include "calib.h"
 #include "ui_preview.h"
+#include "canvas.h"
+#include "preprocess.h"
 
 /* LCD did not come up: blink a code on the LEDs forever and keep reporting */
 static void fatal_lcd(lcd_status_t st)
@@ -54,26 +56,27 @@ int main(void)
     sound_play(SND_START);
     ui_layout_preview();
 
-    /* touch check: draw inside the canvas, SW1 clears it */
-    int16_t lx = -1, ly = -1;
+    /* pipeline check (until the real screens exist): write in the canvas,
+       1 s after lifting the pen the 28x28 input image appears top right; SW1 clears */
+    static canvas_t cv;
+    static uint8_t work[PP_WORK_BYTES];
+    canvas_init(&cv, 11, 95, 298, 114);
     for (;;) {
         sw_poll();
         if (sw_take_presses() & SW1) {
             ui_layout_preview();
+            canvas_clear(&cv);
             sound_play(SND_CLICK);
         }
         touch_evt_t e;
-        if (pen_poll(&e)) {
-            uint8_t inside = e.x > 13 && e.x < 306 && e.y > 113 && e.y < 206;
-            if (e.type == TOUCH_DOWN && inside) {
-                lx = e.x; ly = e.y;
-                gfx_thick_line(lx, ly, lx, ly, 1, C_INK);
-            } else if (e.type == TOUCH_MOVE && inside && lx >= 0) {
-                gfx_thick_line(lx, ly, e.x, e.y, 1, C_INK);
-                lx = e.x; ly = e.y;
-            } else {
-                lx = -1;
-            }
+        seg_t sg;
+        if (pen_poll(&e) && canvas_handle(&cv, &e, millis(), &sg))
+            gfx_thick_line(sg.x0, sg.y0, sg.x1, sg.y1, 1, C_INK);
+        if (canvas_due(&cv, millis())) {
+            const uint8_t *img = preprocess(&cv.strokes, work);
+            if (img) gfx_gray_image(LCD_W - 2 * PP_SIZE - 4, 40, img, PP_SIZE, PP_SIZE, 2);
+            LOG("strokes: %u points, %u compactions\n", stroke_point_count(&cv.strokes), cv.strokes.compactions);
+            canvas_clear(&cv);
         }
     }
 }
