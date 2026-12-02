@@ -2,4 +2,5 @@
 #define APP_SUITES(X) \
     X(nav)            \
     X(quiz_flow)      \
-    X(calc_flow)
+    X(calc_flow)      \
+    X(uart_modes)

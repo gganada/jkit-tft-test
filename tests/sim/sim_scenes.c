@@ -85,6 +85,35 @@ static void level_with_records(void)
     ui_goto(SCR_LEVEL);
 }
 
+/* data collection after sending a '7' for label 7 */
+static void collect(void)
+{
+    ui_init(SCR_COLLECT);
+    for (int i = 0; i < 7; i++) ui_switches(SW2);
+    sim_write_char('7');
+}
+
+/* UART input after one image from the PC */
+#include "packet.h"
+#include "model_selftest.h"
+void sim_uart_rx(const uint8_t *p, int n);
+static uint8_t pk[1024];
+static int pk_len;
+static void pk_put(uint8_t b) { pk[pk_len++] = b; }
+static void uart_in(void)
+{
+    ui_init(SCR_UART_IN);
+    uint8_t head[3] = { 1, 0xFF, 0x7F };
+    pk_len = 0;
+    pkt_write2(pk_put, PKT_IMAGE, head, 3, model_selftest_pixels[0], 784);
+    sim_uart_rx(pk, pk_len);
+    sim_wait(20);
+    ui_goto(SCR_HOME);              /* unhook */
+    ui_init(SCR_UART_IN);
+    sim_uart_rx(pk, pk_len);
+    sim_wait(20);
+}
+
 /* 11 + 1 × 10 = 21 written on the calculator */
 static void calc(void)
 {
@@ -102,5 +131,7 @@ const sim_scene_t sim_scenes[] = {
     { "result", result },
     { "level_records", level_with_records },
     { "calc", calc },
+    { "collect", collect },
+    { "uart_in", uart_in },
 };
 const size_t sim_scene_count = sizeof(sim_scenes) / sizeof(sim_scenes[0]);

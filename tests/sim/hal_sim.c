@@ -62,10 +62,25 @@ void log_printf_P(const char *fmt, ...)
     vprintf(fmt, ap);
     va_end(ap);
 }
-void uart_putc(uint8_t c) { (void)c; }
-void uart_write(const uint8_t *p, uint16_t n) { (void)p; (void)n; }
-void uart_puts(const char *s) { (void)s; }
-void uart_puts_P(const char *s) { (void)s; }
+/* UART: transmitted bytes are captured, received bytes are injected */
+uint8_t sim_uart_tx[16384];
+int sim_uart_tx_len;
+static void (*sim_rx_hook)(uint8_t);
+
+void uart_putc(uint8_t c)
+{
+    if (sim_uart_tx_len < (int)sizeof(sim_uart_tx)) sim_uart_tx[sim_uart_tx_len++] = c;
+}
+void uart_write(const uint8_t *p, uint16_t n) { while (n--) uart_putc(*p++); }
+void uart_puts(const char *s) { while (*s) uart_putc((uint8_t)*s++); }
+void uart_puts_P(const char *s) { uart_puts(s); }
+void uart_set_rx_hook(void (*hook)(uint8_t c)) { sim_rx_hook = hook; }
+int sim_uart_rx_hooked(void) { return sim_rx_hook != 0; }
+void sim_uart_rx(const uint8_t *p, int n)
+{
+    for (int i = 0; i < n; i++)
+        if (sim_rx_hook) sim_rx_hook(p[i]);
+}
 
 /* Timer1 time base: 4 us per tick, follows the simulated clock */
 #include "perf.h"

@@ -85,6 +85,7 @@ fuses:
 test: $(HOST_BIN) $(APP_BIN) fonts-check
 	./$(HOST_BIN)
 	./$(APP_BIN)
+	$(VENV_PY) -m unittest discover -s tools/uart -p "test_*.py"
 
 sim: $(SIM_BIN)
 	./$(SIM_BIN) $(BUILD)/sim

@@ -43,6 +43,7 @@ void ui_init(screen_id_t first)
 
 void ui_goto(screen_id_t id)
 {
+    if (cur.leave) cur.leave();
     current = id;
     load(id);
     pressed = NO_BUTTON;

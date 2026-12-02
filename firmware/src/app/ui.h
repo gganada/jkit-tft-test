@@ -42,6 +42,7 @@ typedef struct {
 
 typedef struct {
     void (*enter)(void);                        /* draw everything, reset state */
+    void (*leave)(void);                        /* before another screen is entered */
     void (*on_button)(uint8_t id);
     void (*on_pen)(const touch_evt_t *e);       /* pen events outside buttons */
     void (*on_switch)(uint8_t presses);

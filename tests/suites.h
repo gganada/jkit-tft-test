@@ -12,4 +12,5 @@
     X(mlp)             \
     X(recog)           \
     X(quiz)            \
-    X(calc)
+    X(calc)            \
+    X(packet)
