@@ -91,3 +91,9 @@ uint32_t perf_ticks(void) { return sim_now * 250; }
 uint16_t sim_adc_value = 512;
 uint16_t adc_read(uint8_t channel) { (void)channel; return sim_adc_value; }
 void adc_init(void) {}
+
+/* SRAM monitor: fixed values on the PC */
+#include "stackmon.h"
+uint16_t ram_static_bytes(void) { return 2500; }
+uint16_t ram_free_region(void) { return 1596; }
+uint16_t ram_never_used(void) { return 1100; }

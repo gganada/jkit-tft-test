@@ -12,6 +12,7 @@
 #include "uart.h"
 #include "adc.h"
 #include "perf.h"
+#include "stackmon.h"
 #include "lcd.h"
 #include "sounds.h"
 #include "pen.h"
@@ -65,6 +66,7 @@ int main(void)
     LOG("model self-test: %u mismatches, %lu us\n", app_status.selftest_bad, (unsigned long)app_status.selftest_us);
 
     records_load();
+    LOG("sram: static %u B, free region %u B\n", ram_static_bytes(), ram_free_region());
     sound_play(app_status.selftest_bad ? SND_ERROR : SND_START);
     ui_init(SCR_HOME);
 

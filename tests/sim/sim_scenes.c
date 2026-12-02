@@ -114,6 +114,22 @@ static void uart_in(void)
     sim_wait(20);
 }
 
+/* information screen after two recognized characters, pen on the panel */
+#include "touch.h"
+extern touch_raw_t sim_touch;
+extern uint8_t sim_touch_pressed;
+static void info(void)
+{
+    ui_init(SCR_CALC);
+    sim_write_char('1');
+    sim_write_char('7');
+    sim_touch = (touch_raw_t){ 512, 430, 120 };
+    sim_touch_pressed = 1;
+    ui_goto(SCR_INFO);
+    sim_wait(300);
+    sim_touch_pressed = 0;
+}
+
 /* 11 + 1 × 10 = 21 written on the calculator */
 static void calc(void)
 {
@@ -133,5 +149,6 @@ const sim_scene_t sim_scenes[] = {
     { "calc", calc },
     { "collect", collect },
     { "uart_in", uart_in },
+    { "info", info },
 };
 const size_t sim_scene_count = sizeof(sim_scenes) / sizeof(sim_scenes[0]);

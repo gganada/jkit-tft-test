@@ -21,6 +21,7 @@
 #define strlen_P           strlen
 #define strcpy_P           strcpy
 #define strcat_P           strcat
+#define snprintf_P         snprintf
 #endif
 
 #define ARRAY_LEN(a) (sizeof(a) / sizeof((a)[0]))
