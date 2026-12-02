@@ -8,7 +8,7 @@ tools/bringup/*.map
 *.log
 
 # datasets, downloads, collected samples, model work files
-data/
+/data/
 
 # python
 tools/model/.venv/

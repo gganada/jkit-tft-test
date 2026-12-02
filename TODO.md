@@ -11,7 +11,7 @@
 | 2 ✅ | LCD 드라이버 · 글꼴 | 빌드, 글꼴·문자열 폭 테스트 통과 |
 | 3 ✅ | 터치 드라이버 · 보정 · EEPROM | 보정 계산·저장 형식 테스트 통과 |
 | 4 ✅ | 획 입력 · 전처리 (획 → 28×28) | 전처리 테스트 통과, 결과 이미지 확인 |
-| 5 | 인식 모델 도구 (PC: 데이터, 학습, int8 변환, 내보내기) | int8 정확도 보고, 가중치·테스트 벡터 생성 |
+| 5 ✅ | 인식 모델 도구 (PC: 데이터, 학습, int8 변환, 내보내기) | int8 정확도 보고, 가중치·테스트 벡터 생성 |
 | 6 | int8 MLP 추론 엔진 (키트) | TFLite 결과와 비트 단위 일치 |
 | 7 | 인식 통합 (문맥 보정, 신뢰도, '?') | 처음부터 끝까지 이어지는 인식 테스트 통과 |
 | 8 | UI 프레임워크 · 화면 전환 | 빌드, 화면 상태 전이 테스트 통과 |
@@ -90,13 +90,15 @@
 
 ## Phase 5. 인식 모델 도구 (PC)
 
-- [ ] `tools/model/requirements.txt`, venv 설정 스크립트(TensorFlow CPU, numpy, Pillow, pyserial)
-- [ ] 데이터 받기: MNIST(공식 미러, sha256), HASYv2(Zenodo)에서 `+ − × ÷ =`, 키트 수집 데이터(있으면)
-- [ ] 연산자 이미지를 MNIST 형식으로 변환(Phase 4와 같은 정규화), 클래스 균형, 증강(획 굵기, 약간의 회전·크기)
-- [ ] Keras MLP 784–32–15 학습, 클래스별 정확도 보고
-- [ ] TFLite 정수 양자화(대표 데이터셋), TFLite 인터프리터로 int8 정확도 평가
-- [ ] 내보내기: `model_weights.c/h`(PROGMEM int8 가중치, int32 바이어스, multiplier/shift, 입출력 양자화 값)와 테스트 벡터(입력, TFLite int8 로짓)
-- [ ] 다시 실행해도 같은 결과(시드 고정), 산출물 커밋
+- [x] `tools/requirements.txt`와 `make venv`(TensorFlow 2.15.1 CPU, numpy, Pillow, fontTools, pyserial)
+- [x] 데이터 받기: MNIST(공식 미러, MD5), HASYv2(Zenodo, SHA-256)에서 `+ − × ÷`만 압축 해제, 키트 수집 데이터(있으면)
+- [x] HASYv2에 없는 `=`: 다른 작성자의 손글씨 `−` 두 개를 겹쳐 만들기
+- [x] 합성 획: 연산자 획을 만들어 펌웨어 전처리를 PC용으로 컴파일한 `render_strokes`로 렌더링(키트 입력과 같은 형식)
+- [x] 획 굵기 맞추기: MNIST 중앙값에 맞춰 펌웨어 펜 반지름(4) 결정, HASY 굵게 하는 정도 자동 선택
+- [x] Keras MLP 784–32–15 학습(시드 고정, 결정적 연산), 클래스 가중치
+- [x] TFLite 정수 양자화, TFLite 참조 커널(BUILTIN_REF)로 int8 정확도 평가
+- [x] '?' 기준값: 검증 데이터에서 맞는 답의 97 %가 통과하는 확률값
+- [x] 내보내기: `model_weights.c/h`, 테스트 벡터(`tests/data/model_vectors.bin`), `MODEL_REPORT.md`
 
 **완료 기준:** int8 정확도(숫자·연산자별)를 보고하고, 가중치와 테스트 벡터를 생성한다.
 

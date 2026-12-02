@@ -1,4 +1,6 @@
-# Python tools (fontgen, model, uart). Set up with: python -m venv .venv && .venv\Scripts\pip install -r tools/requirements.txt
+# Python tools (fontgen, model, uart). Set up with: make venv
 numpy==1.26.4
 pillow==10.4.0
 fonttools==4.53.1
+tensorflow==2.15.1
+pyserial==3.5

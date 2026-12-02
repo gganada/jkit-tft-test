@@ -7,6 +7,7 @@
 #   make venv            create .venv with the Python tools' packages (tools/requirements.txt)
 #   make fonts           regenerate firmware/src/core/font_data.c from the UI strings
 #   make sim             render the app screens on the PC to build/sim/*.png
+#   make model           train + quantize the recognizer, regenerate core/model_weights.c
 #   make clean
 #
 # firmware/src/core  hardware independent, also compiled for the PC tests
@@ -42,6 +43,10 @@ SIM_SRC     := $(wildcard $(SRC_DIR)/core/*.c) $(SIM_APP) $(wildcard tests/sim/*
 SIM_HDR     := $(wildcard $(SRC_DIR)/*/*.h) $(wildcard tests/sim/*.h)
 SIM_BIN     := $(BUILD)/sim/ui_sim.exe
 
+# PC build of the firmware's stroke preprocessing, used to render synthetic training data
+RENDER_BIN  := $(BUILD)/tools/render_strokes.exe
+RENDER_SRC  := tools/model/render_strokes.c $(SRC_DIR)/core/stroke.c $(SRC_DIR)/core/preprocess.c
+
 # file operations through Python so the same Makefile works from bash, cmd and PowerShell
 PY    := python
 MKDIR := $(PY) -c "import os,sys;[os.makedirs(d,exist_ok=True) for d in sys.argv[1:]]"
@@ -64,6 +69,7 @@ $(BUILD)/firmware.hex: $(BUILD)/firmware.elf
 
 size: $(BUILD)/firmware.elf
 	@avr-size $<
+	@$(PY) tools/scripts/check_size.py $<
 
 flash: $(BUILD)/firmware.hex
 	$(AVRDUDE) -U flash:w:$<:i
@@ -81,6 +87,15 @@ sim: $(SIM_BIN)
 $(SIM_BIN): $(SIM_SRC) $(SIM_HDR)
 	@$(MKDIR) $(dir $@)
 	gcc $(HOST_CFLAGS) -Itests/sim -o $@ $(SIM_SRC) -lm
+
+tools: $(RENDER_BIN)
+
+$(RENDER_BIN): $(RENDER_SRC) $(wildcard $(SRC_DIR)/core/*.h)
+	@$(MKDIR) $(dir $@)
+	gcc $(HOST_CFLAGS) -O2 -o $@ $(RENDER_SRC)
+
+model: $(RENDER_BIN)
+	$(VENV_PY) tools/model/train.py
 
 venv:
 	$(PY) -m venv .venv
@@ -101,4 +116,4 @@ clean:
 
 -include $(FW_OBJ:.o=.d)
 
-.PHONY: all size flash fuses test sim venv fonts fonts-check clean
+.PHONY: all size flash fuses test sim tools model venv fonts fonts-check clean
