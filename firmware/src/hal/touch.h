@@ -23,4 +23,22 @@ typedef struct {
  * Returns 1 if the panel is pressed; r->a/b are valid only then. */
 uint8_t touch_sample(touch_raw_t *r);
 
+/* Raw readings of the last touch_sample() call, for the UART log */
+typedef struct {
+    uint16_t z, z2;     /* contact before and after the position readings */
+    uint16_t a[3];      /* the three readings behind the median (0 if not pressed) */
+    uint16_t b[3];
+} touch_dbg_t;
+const touch_dbg_t *touch_last_dbg(void);
+
+/* Wiring check without touching the panel (boot log):
+ *   a_hi: PC7 HIGH, read at PF2 (same plate)  -> high when the plate conducts
+ *   a_lo: PC7 LOW, PF2 pulled up              -> low when the plate conducts
+ *   b_hi / b_lo: the same for plate B (PC6 / PF3)
+ *   z_idle: contact reading with the panel untouched (well above TOUCH_Z_PRESSED) */
+typedef struct {
+    uint16_t z_idle, a_hi, a_lo, b_hi, b_lo;
+} touch_probe_t;
+void touch_probe(touch_probe_t *p);
+
 #endif

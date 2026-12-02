@@ -15,4 +15,7 @@ void    calib_run(void);        /* interactive; loops until a calibration passes
 
 void calib_draw(uint8_t step);  /* screen for target 'step' (also used by the PC simulator) */
 
+/* UART log: touch plate wiring check (touch_probe) and the last raw sample */
+void calib_log_touch(const char *tag);
+
 #endif

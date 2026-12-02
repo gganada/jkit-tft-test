@@ -34,11 +34,16 @@ void sound_play(sound_t s) { sim_last_sound = (int)s; }
 /* touch: the simulator injects samples */
 touch_raw_t sim_touch;
 uint8_t sim_touch_pressed;
+static touch_dbg_t sim_dbg;
 uint8_t touch_sample(touch_raw_t *r)
 {
     *r = sim_touch;
+    sim_dbg = (touch_dbg_t){ sim_touch.z, sim_touch.z, { sim_touch.a, sim_touch.a, sim_touch.a },
+                             { sim_touch.b, sim_touch.b, sim_touch.b } };
     return sim_touch_pressed;
 }
+const touch_dbg_t *touch_last_dbg(void) { return &sim_dbg; }
+void touch_probe(touch_probe_t *p) { *p = (touch_probe_t){ 1000, 800, 20, 800, 20 }; }
 
 /* EEPROM in RAM, through the same record format */
 static uint8_t eeprom[4096];

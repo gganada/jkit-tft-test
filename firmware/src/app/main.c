@@ -52,6 +52,7 @@ int main(void)
     if (st != LCD_OK) fatal_lcd(st);
 
     pen_init();
+    calib_log_touch("boot");
     uint8_t forced = (sw_raw() & (SW1 | SW2)) == (SW1 | SW2);
     if (forced || !calib_load()) {
         if (forced) LOG("calibration requested\n");

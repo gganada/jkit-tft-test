@@ -58,6 +58,29 @@ void calib_draw(uint8_t step)
     crosshair(targets[step].x, targets[step].y, C_BAD);
 }
 
+/* wiring check of the touch plates + the readings of the last sample (UART log) */
+void calib_log_touch(const char *tag)
+{
+    touch_probe_t p;
+    touch_probe(&p);
+    const touch_dbg_t *d = touch_last_dbg();
+    LOG("touch %s: idle z %u | plate A hi %u lo %u | plate B hi %u lo %u | last z %u/%u a %u %u %u b %u %u %u\n",
+        tag, p.z_idle, p.a_hi, p.a_lo, p.b_hi, p.b_lo, d->z, d->z2, d->a[0], d->a[1], d->a[2], d->b[0], d->b[1], d->b[2]);
+}
+
+/* Raw positions run from 0 (PF end of the driven plate) to the level of its PC
+ * end (touch_probe hi). The targets lie 30 px inside the screen, so a press on
+ * them never reads within 1/20 of that range from either electrode: such a
+ * reading is a contact on the border of the film (measured on the kit: a firm
+ * contact at raw 12,12 outside the top-right corner while a target was shown). */
+static uint16_t plate_hi_a, plate_hi_b;
+
+static uint8_t inside(uint16_t v, uint16_t hi)
+{
+    uint16_t m = hi / 20;
+    return v >= m && v + m <= hi;
+}
+
 /* waits for a steady press; returns the averaged raw position */
 static point_t collect(void)
 {
@@ -70,6 +93,7 @@ static point_t collect(void)
         }
         while (!touch_sample(&r))
             ;
+        calib_log_touch("press");
         delay_ms(60);                                   /* let the contact settle */
 
         uint32_t sa = 0, sb = 0;
@@ -84,16 +108,25 @@ static point_t collect(void)
             if (r.b > bmax) bmax = r.b;
             delay_ms(5);
         }
+        LOG("  %u/%u samples, a %u..%u, b %u..%u\n", n, SAMPLES, amin, amax, bmin, bmax);
         if (n == SAMPLES && amax - amin <= MAX_SPREAD && bmax - bmin <= MAX_SPREAD) {
-            sound_play(SND_CLICK);
-            return (point_t){ (int16_t)(sa / SAMPLES), (int16_t)(sb / SAMPLES) };
+            uint16_t a = (uint16_t)(sa / SAMPLES), b = (uint16_t)(sb / SAMPLES);
+            if (inside(a, plate_hi_a) && inside(b, plate_hi_b)) {
+                sound_play(SND_CLICK);
+                return (point_t){ (int16_t)a, (int16_t)b };
+            }
+            LOG("  border of the film (plate levels %u, %u): ignored\n", plate_hi_a, plate_hi_b);
         }
-        sound_play(SND_RETRY);                          /* unsteady: same target again */
+        sound_play(SND_RETRY);                          /* unsteady or off target: same target again */
     }
 }
 
 void calib_run(void)
 {
+    touch_probe_t pr;
+    touch_probe(&pr);
+    plate_hi_a = pr.a_hi;
+    plate_hi_b = pr.b_hi;
     for (;;) {
         point_t raw[CALIB_STEPS];
         for (uint8_t i = 0; i < CALIB_STEPS; i++) {
