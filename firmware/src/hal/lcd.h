@@ -39,4 +39,16 @@ void lcd_fill_screen(uint16_t color);
  * between LCD transactions and calls this to restore the idle bus state. */
 void lcd_bus_restore(void);
 
+/* ---- wiring diagnostic (core/wirecheck.h) ----
+ * lcd_read_reg: command c, then n bytes after the dummy read. Before reading,
+ * the data lines are precharged LOW and left floating (pullup = 0) or held by
+ * the pull-ups (pullup = 1), so a line that does not reach the controller
+ * reads that level instead of the controller's bit.
+ * lcd_bus_levels: data lines with the controller deselected; idle = all held
+ * by the pull-ups, low[i] = line i driven LOW and the others pulled up.     */
+void    lcd_read_reg(uint8_t c, uint8_t pullup, uint8_t *buf, uint8_t n);
+void    lcd_write_reg(uint8_t c, uint8_t value);
+void    lcd_bus_levels(uint8_t *idle, uint8_t low[8]);
+uint8_t lcd_madctl(void);           /* MADCTL written by the init (RDDMADCTL reads it back) */
+
 #endif

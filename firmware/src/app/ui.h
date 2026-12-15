@@ -24,6 +24,7 @@ typedef enum {
     SCR_COLLECT,
     SCR_UART_IN,
     SCR_INFO,
+    SCR_WIRING,
     SCR_COUNT
 } screen_id_t;
 
@@ -76,6 +77,6 @@ void ui_footer_P(const char *left_P, uint16_t left_color, const char *right_P);
 
 /* set by the screens' modules */
 extern const screen_t scr_home, scr_level, scr_quiz, scr_result, scr_calc,
-                      scr_tools, scr_collect, scr_uart_in, scr_info;
+                      scr_tools, scr_collect, scr_uart_in, scr_info, scr_wiring;
 
 #endif

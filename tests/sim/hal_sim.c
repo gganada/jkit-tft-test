@@ -43,7 +43,8 @@ uint8_t touch_sample(touch_raw_t *r)
     return sim_touch_pressed;
 }
 const touch_dbg_t *touch_last_dbg(void) { return &sim_dbg; }
-void touch_probe(touch_probe_t *p) { *p = (touch_probe_t){ 1000, 800, 20, 800, 20 }; }
+touch_probe_t sim_probe = { 1000, 880, 30, 880, 30 };      /* z_idle, plate A hi/lo, plate B hi/lo */
+void touch_probe(touch_probe_t *p) { *p = sim_probe; }
 
 /* EEPROM in RAM, through the same record format */
 static uint8_t eeprom[4096];
@@ -57,12 +58,21 @@ void nvm_save(uint16_t addr, uint16_t magic, uint8_t version, const void *payloa
     store_pack(eeprom + addr, magic, version, payload, len);
 }
 
-/* UART log goes to stdout when verbose */
+/* UART log: kept in sim_log (the tests read it), also on stdout when verbose */
 int sim_verbose;
+char sim_log[16384];
+int sim_log_len;
 void log_printf_P(const char *fmt, ...)
 {
-    if (!sim_verbose) return;
     va_list ap;
+    va_start(ap, fmt);
+    if (sim_log_len < (int)sizeof(sim_log) - 1) {
+        int n = vsnprintf(sim_log + sim_log_len, sizeof(sim_log) - (size_t)sim_log_len, fmt, ap);
+        if (n > 0) sim_log_len += n;
+        if (sim_log_len > (int)sizeof(sim_log) - 1) sim_log_len = (int)sizeof(sim_log) - 1;
+    }
+    va_end(ap);
+    if (!sim_verbose) return;
     va_start(ap, fmt);
     vprintf(fmt, ap);
     va_end(ap);

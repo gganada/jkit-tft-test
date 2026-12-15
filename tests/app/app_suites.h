@@ -4,4 +4,5 @@
     X(quiz_flow)      \
     X(calc_flow)      \
     X(uart_modes)     \
-    X(pen)
+    X(pen)            \
+    X(wiring)

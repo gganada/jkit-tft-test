@@ -1,8 +1,9 @@
 /*
  * Handwriting arithmetic trainer - JKIT-128-1 (ATmega128) + 2.4" ILI9341 touch shield
  *
- * Boot: shield pins stay Hi-Z for 1 s, LCD init, touch calibration (if none is
- * stored or SW1+SW2 are held), model self-test, then the screen loop.
+ * Boot: shield pins stay Hi-Z for 1 s, LCD init, wiring check (UART log), touch
+ * calibration (if none is stored or SW1+SW2 are held), model self-test, then
+ * the screen loop.
  */
 #include <avr/interrupt.h>
 #include "board.h"
@@ -17,6 +18,7 @@
 #include "sounds.h"
 #include "pen.h"
 #include "calib.h"
+#include "wiring.h"
 #include "mlp.h"
 #include "writepad.h"
 #include "app.h"
@@ -53,6 +55,7 @@ int main(void)
 
     pen_init();
     calib_log_touch("boot");
+    wiring_boot_check();
     uint8_t forced = (sw_raw() & (SW1 | SW2)) == (SW1 | SW2);
     if (forced || !calib_load()) {
         if (forced) LOG("calibration requested\n");

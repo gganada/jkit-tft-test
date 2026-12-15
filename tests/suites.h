@@ -13,4 +13,5 @@
     X(recog)           \
     X(quiz)            \
     X(calc)            \
-    X(packet)
+    X(packet)          \
+    X(wirecheck)

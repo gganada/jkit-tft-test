@@ -130,6 +130,21 @@ static void info(void)
     sim_touch_pressed = 0;
 }
 
+/* wiring diagnostic: plate B failed a while ago, D5 is failing right now */
+extern uint8_t sim_lcd_open;
+extern touch_probe_t sim_probe;
+static void wiring(void)
+{
+    ui_init(SCR_WIRING);
+    sim_probe.b_hi = 5;
+    sim_wait(60);
+    sim_probe.b_hi = 880;
+    sim_wait(1500);
+    sim_lcd_open = 0x20;
+    sim_wait(400);
+    sim_lcd_open = 0;
+}
+
 /* 11 + 1 × 10 = 21 written on the calculator */
 static void calc(void)
 {
@@ -150,5 +165,6 @@ const sim_scene_t sim_scenes[] = {
     { "collect", collect },
     { "uart_in", uart_in },
     { "info", info },
+    { "wiring", wiring },
 };
 const size_t sim_scene_count = sizeof(sim_scenes) / sizeof(sim_scenes[0]);

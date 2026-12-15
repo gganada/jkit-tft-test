@@ -167,6 +167,54 @@ uint16_t lcd_id(void)         { return last_id; }
 uint8_t  lcd_init_tries(void) { return tries_used; }
 uint8_t  lcd_power_mode(void) { return last_pwr; }
 
+/* ---------------- wiring diagnostic ---------------- */
+uint8_t lcd_madctl(void) { return MADCTL_VALUE; }
+
+void lcd_read_reg(uint8_t c, uint8_t pullup, uint8_t *buf, uint8_t n)
+{
+    CS_LOW();
+    cmd(c);
+    PORTC = pullup ? 0xFF : 0x00;                   /* precharge (no WR pulse: nothing is written) */
+    _delay_us(1);
+    DDRC = 0x00;                                    /* release; PORTC = 0xFF keeps the pull-ups on */
+    _delay_us(2);
+    rd8();                                          /* dummy read */
+    for (uint8_t i = 0; i < n; i++) buf[i] = rd8();
+    DDRC = 0xFF;
+    CS_HIGH();
+}
+
+void lcd_write_reg(uint8_t c, uint8_t value)
+{
+    CS_LOW();
+    cmd(c);
+    wr8(value);
+    CS_HIGH();
+}
+
+/* CS stays HIGH, so the controller's data pins are inputs and the pin activity
+ * is ignored. RS and WR stay HIGH: through the touch plates they hold D6 and D7
+ * up as well, so only a real bridge pulls a line down. */
+void lcd_bus_levels(uint8_t *idle, uint8_t low[8])
+{
+    lcd_bus_restore();
+    DDRC = 0x00;
+    PORTC = 0xFF;
+    _delay_us(20);
+    *idle = PINC;
+    for (uint8_t i = 0; i < 8; i++) {
+        uint8_t bit = (uint8_t)(1 << i);
+        PORTC = (uint8_t)~bit;
+        DDRC = bit;
+        _delay_us(10);
+        low[i] = PINC;
+        DDRC = 0x00;
+        PORTC = 0xFF;
+        _delay_us(10);
+    }
+    lcd_bus_restore();
+}
+
 /* ---------------- drawing ---------------- */
 void lcd_begin(int16_t x, int16_t y, int16_t w, int16_t h)
 {

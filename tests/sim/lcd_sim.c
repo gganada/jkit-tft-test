@@ -8,11 +8,49 @@ long sim_errors;
 
 static int win_x, win_y, win_w, win_h, cur_x, cur_y, active;
 
-lcd_status_t lcd_init(void)   { return LCD_OK; }
+/* wiring diagnostic: a healthy controller's registers, with faults to inject */
+uint8_t sim_lcd_open;           /* data lines that do not reach the controller */
+uint8_t sim_lcd_silent;         /* the controller does not answer */
+uint8_t sim_lcd_pwr = 0x9C;     /* RDDPM; 0x08 after a reset */
+uint8_t sim_lcd_bridge;         /* data lines bridged together */
+uint8_t sim_lcd_no_dbv;         /* WRDISBV is not read back */
+int sim_lcd_inits;
+static uint8_t dbv;
+
+lcd_status_t lcd_init(void)   { sim_lcd_inits++; sim_lcd_pwr = 0x9C; return LCD_OK; }
 uint16_t lcd_id(void)         { return 0x9341; }
 uint8_t  lcd_init_tries(void) { return 1; }
 uint8_t  lcd_power_mode(void) { return 0x9C; }
 void     lcd_bus_restore(void) {}
+uint8_t  lcd_madctl(void)     { return 0x28; }
+
+void lcd_read_reg(uint8_t c, uint8_t pullup, uint8_t *buf, uint8_t n)
+{
+    uint8_t pre = pullup ? 0xFF : 0x00, v[3] = { 0, 0, 0 };
+    switch (c) {
+    case 0xD3: v[1] = 0x93; v[2] = 0x41; break;
+    case 0x0A: v[0] = sim_lcd_pwr; break;
+    case 0x0B: v[0] = (sim_lcd_pwr & 0x14) == 0x14 ? 0x28 : 0x00; break;
+    case 0x52: v[0] = sim_lcd_no_dbv ? 0 : dbv; break;
+    }
+    for (uint8_t i = 0; i < n; i++)
+        buf[i] = sim_lcd_silent ? pre : (uint8_t)((v[i < 3 ? i : 0] & ~sim_lcd_open) | (pre & sim_lcd_open));
+}
+
+void lcd_write_reg(uint8_t c, uint8_t value)
+{
+    if (c == 0x51 && !sim_lcd_silent) dbv = (uint8_t)(value & ~sim_lcd_open);
+}
+
+void lcd_bus_levels(uint8_t *idle, uint8_t low[8])
+{
+    *idle = 0xFF;
+    for (int i = 0; i < 8; i++) {
+        uint8_t bit = (uint8_t)(1 << i);
+        low[i] = (uint8_t)~bit;
+        if (sim_lcd_bridge & bit) low[i] &= (uint8_t)~sim_lcd_bridge;
+    }
+}
 
 void lcd_begin(int16_t x, int16_t y, int16_t w, int16_t h)
 {

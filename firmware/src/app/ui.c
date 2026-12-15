@@ -16,6 +16,7 @@ static const screen_t *const screens[SCR_COUNT] PROGMEM = {
     [SCR_COLLECT] = &scr_collect,
     [SCR_UART_IN] = &scr_uart_in,
     [SCR_INFO] = &scr_info,
+    [SCR_WIRING] = &scr_wiring,
 };
 
 #define NO_BUTTON 0xFF
